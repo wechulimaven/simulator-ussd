@@ -38,8 +38,10 @@ pipeline {
                         script: 'git rev-parse --short=12 HEAD',
                         returnStdout: true
                     ).trim()
+                    def port = params.DEPLOY_PORT?.toString()?.trim()
+                    env.DEPLOY_PORT = (port ==~ /^[0-9]+$/) ? port : '3030'
                 }
-                echo "Building ${IMAGE_NAME}:${IMAGE_TAG}"
+                echo "Building ${IMAGE_NAME}:${IMAGE_TAG} on port ${DEPLOY_PORT}"
             }
         }
 
@@ -117,7 +119,7 @@ pipeline {
                     docker run -d \
                         --name "${CONTAINER_NAME}" \
                         --restart unless-stopped \
-                        -p "127.0.0.1:${DEPLOY_PORT}:80" \
+                        -p "127.0.0.1:${DEPLOY_PORT:-3030}:80" \
                         "${IMAGE_NAME}:${IMAGE_TAG}"
                 '''
             }
@@ -129,7 +131,7 @@ pipeline {
             script {
                 def deployed = env.BRANCH_NAME == null || env.BRANCH_NAME in ['main', 'master']
                 if (deployed) {
-                    echo "Serving ${IMAGE_NAME}:${IMAGE_TAG} on port ${params.DEPLOY_PORT}"
+                    echo "Serving ${IMAGE_NAME}:${IMAGE_TAG} on port ${env.DEPLOY_PORT}"
                 } else {
                     echo "Built and checked ${IMAGE_NAME}:${IMAGE_TAG}"
                 }
