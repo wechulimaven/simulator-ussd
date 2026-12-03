@@ -1,9 +1,4 @@
-/**
- * USSD Request Handler
- *
- * Handles the communication between the USSD emulator and the backend API.
- * Manages response formatting, error handling, and session state.
- */
+import parseUssdResponse from './parseUssdResponse';
 
 const sendUSSDRequest = async (apiUrl, payload) => {
     // Flag to track if we need to use CORS proxy after a failed attempt
@@ -41,41 +36,17 @@ const sendUSSDRequest = async (apiUrl, payload) => {
             // Clear the timeout
             clearTimeout(timeoutId);
 
-            // Check for Freeflow header (case insensitive)
-            let freeflowHeader = null;
-            for (const [key, value] of response.headers.entries()) {
-                if (key.toLowerCase() === 'freeflow') {
-                    freeflowHeader = value;
-                    break;
-                }
-            }
-
-            // If not found, check for Content-Type header containing freeflow information (some APIs do this)
-            if (!freeflowHeader) {
-                const contentType = response.headers.get('Content-Type');
-                if (contentType && contentType.includes('freeflow=')) {
-                    freeflowHeader = contentType.split('freeflow=')[1].split(';')[0];
-                }
-            }
-
-            // Parse response text
             const responseText = await response.text();
 
-            // If response is not OK, handle error but continue flow if possible
             if (!response.ok) {
                 console.warn(`HTTP error! status: ${response.status}`);
                 return {
                     message: `Error: Server returned ${response.status} ${response.statusText}\n\n${responseText || 'No response details'}`,
-                    session: freeflowHeader === 'FC' ? 'CON' : 'END'
+                    session: 'END',
                 };
             }
 
-            // Return formatted response object based on Freeflow header
-            return {
-                message: responseText || 'No response from server',
-                // If Freeflow is FC (continue), set session to CON, otherwise END
-                session: freeflowHeader === 'FC' ? 'CON' : 'END'
-            };
+            return parseUssdResponse(responseText);
         } catch (error) {
             console.error('USSD Request Error:', error);
 
@@ -95,7 +66,7 @@ const sendUSSDRequest = async (apiUrl, payload) => {
 
             if (error.name === 'TypeError' && error.message.includes('NetworkError')) {
                 return {
-                    message: 'CORS Error: The API server is not allowing requests from this domain. Try one of these solutions:\n\n1. Enable CORS on your API server\n2. Use a CORS proxy in your API URL (e.g., https://corsproxy.io/?your-api-url)\n3. Run the emulator locally',
+                    message: 'The API is not allowing this host.\n\n1. Allow your origin on the API\n2. Turn on the CORS proxy in setup\n3. Or prefix the endpoint with https://corsproxy.io/?url=',
                     session: 'END'
                 };
             }

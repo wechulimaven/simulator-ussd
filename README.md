@@ -1,112 +1,67 @@
-# USSD Emulator
+# Fathom
 
-## Overview
-The USSD Emulator is a React-based web application that allows developers to test and simulate USSD session flows by interacting with a backend API. It provides an interface for entering USSD codes, receiving responses, and navigating through menu options as users would on a mobile device.
+Test USSD menus in the browser. Set your API endpoint, dial a code on the phone, and each step is sent to your service.
 
-### Demo
-Try the live demo here: [USSD Emulator](https://jamesnjovu.github.io/ussd-emulator/)
+## Request
 
-## Features
-- Simulates USSD requests and responses
-- Sends requests to a specified API endpoint
-- Supports session handling with session IDs
-- Displays API responses in a user-friendly format
-- Includes an API documentation section for easy reference
-- Allows session continuation or termination based on API response
-- Validates mobile numbers with country codes
+Every turn is a `POST` with `Content-Type: application/json`:
 
-## Installation
-To run the emulator locally, follow these steps:
-
-1. Clone the repository:
-   ```sh
-   git clone https://github.com/your-repo/ussd-emulator.git
-   cd ussd-emulator
-   ```
-2. Install dependencies:
-   ```sh
-   npm install
-   ```
-3. Start the application:
-   ```sh
-   npm run dev
-   ```
-4. Open the browser and navigate to:
-   ```
-   http://localhost:3000
-   ```
-
-## Usage
-### 1. Configuring the Emulator
-- Enter the API URL where the emulator should send USSD requests.
-- Provide a mobile number with country code for simulation (e.g., +260978921730).
-- Click the **Start** button to proceed.
-
-### 2. Interacting with USSD
-- Use the on-screen numpad to enter a USSD code (e.g., `*123#`) and press **Send**.
-- Navigate through the menu options by entering responses as prompted.
-- If the session ends, click **End** to reset the emulator.
-
-### 3. API Request Format
-The emulator sends requests to the configured API endpoint using the following JSON payload:
 ```json
 {
-  "mobile_number": "string",
-  "input": "string",
-  "session_id": "string"
+  "input": "*123#",
+  "sessionId": "fth-abc12345"
 }
 ```
 
-### 4. API Response Format
-The API should return responses in the following format:
-```json
-{
-  "message": "string",
-  "session": "string"  // Use "CON" to continue, "END" to terminate
-}
+`input` is only the latest entry. `sessionId` stays the same for the whole session and starts with `fth-`.
+
+## Response
+
+The body is `text/plain`. The first word is `CON` to keep the session open, or `END` to close it. The rest of the body is the menu the phone shows. A body with no keyword is treated as `END`.
+
+## Develop
+
+```sh
+npm install
+npm run dev
 ```
 
-## Troubleshooting
+Open http://localhost:5173.
 
-### CORS Errors
-If you encounter CORS errors like:
-```
-Access to fetch at 'https://your-api.com/ussd' from origin 'https://jamesnjovu.github.io' 
-has been blocked by CORS policy: Response to preflight request doesn't pass access control check: 
-No 'Access-Control-Allow-Origin' header is present on the requested resource.
+```sh
+npm run lint
+npm run build
 ```
 
-This happens because your API server isn't configured to accept requests from the emulator's domain. To fix this:
+## Docker
 
-#### Solution 1: Enable CORS on your API server
-Configure your server to include the following headers in responses:
-```
-Access-Control-Allow-Origin: *  // Or specifically allow your domain
-Access-Control-Allow-Methods: POST, OPTIONS
-Access-Control-Allow-Headers: Content-Type
-```
+The image builds the site and serves it with nginx. Client routes fall back to `index.html`.
 
-#### Solution 2: Use a CORS proxy
-If you can't modify your server, use a CORS proxy like:
-- https://cors-anywhere.herokuapp.com/
-- https://corsproxy.io/
-
-Example usage:
-```
-https://corsproxy.io/?https://your-api.com/ussd
+```sh
+docker build -t fathom .
+docker run --rm -p 3030:80 fathom
 ```
 
-#### Solution 3: Run the emulator locally
-When running locally, you can use browser extensions to bypass CORS restrictions during development.
+## Jenkins
 
-## Error Handling
-If an error occurs during a request, the emulator will display an error message and terminate the session.
+`Jenkinsfile` lints, builds that image, checks `/` and `/emulator`, and on `main` or `master` replaces the running container. The container is published on `127.0.0.1:3030`. The agent needs Docker and curl.
 
-## Technologies Used
-- React
-- JavaScript (ES6+)
-- Tailwind CSS (for styling)
-- Fetch API (for HTTP requests)
+## Domain
+
+Point an A record at the server, start the container, then:
+
+```sh
+sudo ./deploy/setup-nginx.sh example.com you@example.com
+```
+
+The script writes an nginx site that proxies the domain to `127.0.0.1:3030` and requests a Let's Encrypt certificate. Pass the domain and email on the command line.
+
+## CORS
+
+The page calls your API from the browser, so the API has to allow this site's origin. Setup can send the call through a public CORS proxy. That proxy receives the endpoint and each request body, so leave it off for any API that should stay private.
+
+A deployed copy asks crawlers not to index it. `public/robots.txt` disallows all paths, and `index.html` sends `noindex`.
 
 ## License
-This project is licensed under the MIT License.
+
+MIT. The copyright notices in `LICENSE` stay with every copy.

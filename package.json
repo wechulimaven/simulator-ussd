@@ -1,22 +1,17 @@
 {
-  "name": "ussd-emulator",
+  "name": "fathom",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
-  "homepage": "https://jamesnjovu.github.io/ussd-emulator",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "lint": "eslint .",
-    "preview": "vite preview",
-    "predeploy": "npm run build",
-    "deploy": "gh-pages -d dist",
-    "postbuild": "cp robots.txt sitemap.xml dist/"
+    "preview": "vite preview"
   },
   "dependencies": {
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "react-helmet-async": "^2.0.5",
     "uuid": "^11.1.0"
   },
   "devDependencies": {
@@ -28,24 +23,9 @@
     "eslint": "^9.21.0",
     "eslint-plugin-react-hooks": "^5.1.0",
     "eslint-plugin-react-refresh": "^0.4.19",
-    "gh-pages": "^6.3.0",
     "globals": "^15.15.0",
     "postcss": "^8.5.3",
     "tailwindcss": "^3.4.17",
-    "vite": "^6.2.0",
-    "vite-plugin-pwa": "^0.21.2",
-    "vite-plugin-sitemap": "^0.7.1"
-  },
-  "keywords": [
-    "ussd",
-    "emulator",
-    "testing",
-    "mobile",
-    "development",
-    "api",
-    "ussd-code",
-    "telecom",
-    "banking",
-    "mobile-money"
-  ]
+    "vite": "^6.2.0"
+  }
 }

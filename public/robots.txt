@@ -1,0 +1,3 @@
+# Private bench. Do not index.
+User-agent: *
+Disallow: /
