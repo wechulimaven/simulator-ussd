@@ -44,7 +44,7 @@ docker run --rm -p 3030:80 fathom
 
 ## Jenkins
 
-`Jenkinsfile` lints, builds that image, checks `/` and `/emulator`, and on `main` or `master` replaces the running container. The container is published on `127.0.0.1:3030`. The agent needs Docker and curl.
+`Jenkinsfile` checks out the latest `main`, lints, builds that image, checks `/` and `/emulator`, and replaces the running container. The container is published on `127.0.0.1:3030`. The agent needs Docker, curl, and git.
 
 ## Domain
 

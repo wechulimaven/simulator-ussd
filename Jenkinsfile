@@ -1,6 +1,6 @@
-// Needs a Linux agent with Docker and curl.
-// On main or master, a successful build replaces the running container.
-// Build with parameters to change the host port. SCM-triggered builds use 3030.
+// Needs a Linux agent with Docker, curl, and git.
+// Each build checks out the latest main, then builds that tree.
+// A successful build replaces the running container on port 3030.
 
 pipeline {
     agent any
@@ -8,6 +8,7 @@ pipeline {
     options {
         timestamps()
         disableConcurrentBuilds()
+        skipDefaultCheckout(true)
         timeout(time: 20, unit: 'MINUTES')
         buildDiscarder(logRotator(numToKeepStr: '20'))
     }
@@ -22,6 +23,14 @@ pipeline {
     }
 
     stages {
+        stage('Checkout') {
+            steps {
+                deleteDir()
+                git branch: 'main',
+                    url: 'https://github.com/wechulimaven/simulator-ussd.git'
+            }
+        }
+
         stage('Prepare') {
             steps {
                 script {
