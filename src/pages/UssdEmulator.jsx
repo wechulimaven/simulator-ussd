@@ -26,7 +26,10 @@ const fieldClass = (invalid) =>
 
 const USSDEmulator = ({ navigateTo }) => {
   const [apiUrl, setApiUrl] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [serviceCode, setServiceCode] = useState('');
   const [isConfigured, setIsConfigured] = useState(false);
+  const [isInitial, setIsInitial] = useState(true);
   const [dialInput, setDialInput] = useState('');
   const [reply, setReply] = useState('');
   const [sessionId, setSessionId] = useState('');
@@ -35,6 +38,8 @@ const USSDEmulator = ({ navigateTo }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [sessionHistory, setSessionHistory] = useState([]);
   const [urlError, setUrlError] = useState('');
+  const [phoneError, setPhoneError] = useState('');
+  const [serviceError, setServiceError] = useState('');
   const [useCorsProxy, setUseCorsProxy] = useState(false);
   const [pressedKey, setPressedKey] = useState(null);
 
@@ -59,15 +64,73 @@ const USSDEmulator = ({ navigateTo }) => {
     }
   };
 
+  const validatePhone = (value) => {
+    const phone = value.trim().replace(/[\s-]/g, '');
+    if (!phone) {
+      setPhoneError('A phone number is required.');
+      return '';
+    }
+    if (!/^\+?[0-9]{8,15}$/.test(phone)) {
+      setPhoneError('Use 8 to 15 digits, with an optional leading +.');
+      return '';
+    }
+    setPhoneError('');
+    return phone;
+  };
+
+  const validateServiceCode = (value) => {
+    const code = value.trim();
+    if (!code) {
+      setServiceError('A service code is required.');
+      return '';
+    }
+    if (!/^\*[0-9*]+#$/.test(code)) {
+      setServiceError('Enter a code such as *123#.');
+      return '';
+    }
+    setServiceError('');
+    return code;
+  };
+
+  const sendInitial = async (url, phone, code) => {
+    setIsLoading(true);
+    setIsInitial(false);
+    try {
+      setSessionHistory([code]);
+      const response = await sendUSSDRequest(endpointWithProxy(url), {
+        phone_number: phone,
+        service_code: code,
+      });
+      setNotice(response.message || 'The server returned an empty response.');
+      setLineState(response.session === 'CON' ? 'open' : 'closed');
+      setReply('');
+      setDialInput('');
+    } catch {
+      setNotice('Could not reach the API. Check the URL, then try again.');
+      setLineState('closed');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const handleSetup = () => {
-    if (!apiUrl.trim()) {
+    const url = apiUrl.trim();
+    if (!url) {
       setUrlError('An API URL is required.');
       return;
     }
-    if (!validateUrl(apiUrl.trim())) return;
+    if (!validateUrl(url)) return;
 
-    setApiUrl(apiUrl.trim());
+    const phone = validatePhone(phoneNumber);
+    const code = validateServiceCode(serviceCode);
+    if (!phone || !code) return;
+
+    setApiUrl(url);
+    setPhoneNumber(phone);
+    setServiceCode(code);
+    setDialInput(code);
     setIsConfigured(true);
+    sendInitial(url, phone, code);
   };
 
   const pressKey = (value) => {
@@ -100,7 +163,14 @@ const USSDEmulator = ({ navigateTo }) => {
 
   const handleDial = () => {
     if (!dialInput || isLoading || notice) return;
-    const input = dialInput;
+    const input = dialInput.trim();
+    if (isInitial) {
+      const code = validateServiceCode(input);
+      if (!code) return;
+      setServiceCode(code);
+      sendInitial(apiUrl, phoneNumber, code);
+      return;
+    }
     setDialInput('');
     sendInput(input);
   };
@@ -116,9 +186,10 @@ const USSDEmulator = ({ navigateTo }) => {
   const handleReset = () => {
     setNotice('');
     setReply('');
-    setDialInput('');
+    setDialInput(serviceCode);
     setSessionHistory([]);
     setLineState('idle');
+    setIsInitial(true);
     setSessionId(newSessionId());
   };
 
@@ -165,7 +236,7 @@ const USSDEmulator = ({ navigateTo }) => {
             >
               <h1 className="text-xl font-semibold tracking-tight">Start a session</h1>
               <p className="mt-1 text-sm leading-relaxed text-zinc-600">
-                Fathom will POST each step to this endpoint.
+                The first request sends the phone number and service code. Later replies send the menu input.
               </p>
 
               <label htmlFor="api-url" className="mt-5 block text-sm font-medium">API URL</label>
@@ -183,6 +254,38 @@ const USSDEmulator = ({ navigateTo }) => {
                 aria-describedby="url-error"
               />
               {urlError && <p id="url-error" className="mt-1.5 text-sm text-red-600">{urlError}</p>}
+
+              <label htmlFor="phone-number" className="mt-4 block text-sm font-medium">Phone number</label>
+              <input
+                id="phone-number"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                value={phoneNumber}
+                onChange={(event) => {
+                  setPhoneNumber(event.target.value);
+                  setPhoneError('');
+                }}
+                placeholder="254712345678"
+                className={fieldClass(Boolean(phoneError))}
+                aria-describedby="phone-error"
+              />
+              {phoneError && <p id="phone-error" className="mt-1.5 text-sm text-red-600">{phoneError}</p>}
+
+              <label htmlFor="service-code" className="mt-4 block text-sm font-medium">Service code</label>
+              <input
+                id="service-code"
+                type="text"
+                value={serviceCode}
+                onChange={(event) => {
+                  setServiceCode(event.target.value);
+                  setServiceError('');
+                }}
+                placeholder="*123#"
+                className={fieldClass(Boolean(serviceError))}
+                aria-describedby="service-error"
+              />
+              {serviceError && <p id="service-error" className="mt-1.5 text-sm text-red-600">{serviceError}</p>}
 
               <label className="mt-4 flex items-start gap-2.5 text-sm text-zinc-600">
                 <input
@@ -209,9 +312,19 @@ const USSDEmulator = ({ navigateTo }) => {
                   {lineState === 'open' ? 'Waiting for reply' : lineState === 'closed' ? 'Ended' : 'Ready'}
                 </span>
               </div>
-              <dl className="mt-5 text-sm">
-                <dt className="text-zinc-400">API</dt>
-                <dd className="truncate font-medium">{hostLabel}</dd>
+              <dl className="mt-5 space-y-3 text-sm">
+                <div>
+                  <dt className="text-zinc-400">Phone number</dt>
+                  <dd className="font-medium">{phoneNumber}</dd>
+                </div>
+                <div>
+                  <dt className="text-zinc-400">Service code</dt>
+                  <dd className="font-mono font-medium">{serviceCode}</dd>
+                </div>
+                <div>
+                  <dt className="text-zinc-400">API</dt>
+                  <dd className="truncate font-medium">{hostLabel}</dd>
+                </div>
               </dl>
               <div className="mt-5">
                 <p className="text-xs font-medium uppercase tracking-wide text-zinc-400">This call</p>

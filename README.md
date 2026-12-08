@@ -1,19 +1,28 @@
 # Fathom
 
-Test USSD menus in the browser. Set your API endpoint, dial a code on the phone, and each step is sent to your service.
+Test USSD menus in the browser. Set your API endpoint, a phone number, and a service code. The first request opens the menu, then each reply is sent to your service.
 
 ## Request
 
-Every turn is a `POST` with `Content-Type: application/json`:
+The first `POST` uses `Content-Type: application/json`:
 
 ```json
 {
-  "input": "*123#",
+  "phone_number": "254712345678",
+  "service_code": "*123#"
+}
+```
+
+Each later reply is:
+
+```json
+{
+  "input": "1",
   "sessionId": "fth-abc12345"
 }
 ```
 
-`input` is only the latest entry. `sessionId` stays the same for the whole session and starts with `fth-`.
+`input` is only the latest entry. `sessionId` stays the same for the replies in one session and starts with `fth-`.
 
 ## Response
 

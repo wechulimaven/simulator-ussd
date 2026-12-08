@@ -10,7 +10,7 @@ const features = [
   },
   {
     title: 'One stable session',
-    body: 'Every request sends the latest input and a session id that stays the same until the call ends.',
+    body: 'The first request sends the phone number and service code. Each reply sends the latest input and the same session id.',
   },
   {
     title: 'Continue or finish',
@@ -19,8 +19,8 @@ const features = [
 ];
 
 const steps = [
-  ['Add your API', 'Paste the endpoint that should receive the session.'],
-  ['Dial a code', 'Enter something like *123# and send it.'],
+  ['Add your API', 'Paste the endpoint, a phone number, and a service code such as *123#.'],
+  ['Start the call', 'The first POST sends phone_number and service_code.'],
   ['Answer the menu', 'Reply to each prompt until your service closes the session.'],
   ['Check the history', 'The inputs for this call stay listed beside the phone.'],
 ];

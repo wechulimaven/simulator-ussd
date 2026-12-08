@@ -72,21 +72,28 @@ const DocumentationPage = ({ navigateTo }) => {
 
                                 <section id="request-format">
                                     <h2 className="text-xl font-semibold mb-3 border-b pb-2">Request Format</h2>
-                                    <p className="mb-2">Each turn is a POST to the endpoint from setup, with this JSON body:</p>
+                                    <p className="mb-2">The first POST, sent when the session starts, has this JSON body:</p>
                                     <div className="codeblock">
                                         {`{
-  "input": "string",
-  "sessionId": "string"
+  "phone_number": "254712345678",
+  "service_code": "*123#"
+}`}
+                                    </div>
+                                    <p className="mb-2 mt-4">Each later reply is a POST with this JSON body:</p>
+                                    <div className="codeblock">
+                                        {`{
+  "input": "1",
+  "sessionId": "fth-abc123"
 }`}
                                     </div>
 
                                     <div className="mt-4">
                                         <h3 className="font-semibold">Notes:</h3>
                                         <ul className="list-disc pl-5 mt-2 space-y-1">
-                                            <li>The <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">sessionId</code> remains consistent throughout a single USSD session</li>
+                                            <li>The opening request sends only <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">phone_number</code> and <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">service_code</code></li>
+                                            <li>The <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">sessionId</code> remains consistent throughout the replies in a single USSD session</li>
                                             <li>A new <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">sessionId</code> is generated when a session ends or is canceled</li>
-                                            <li>The <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">input</code> field contains the USSD code (e.g., "*123#") for the initial request</li>
-                                            <li>For subsequent requests, <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">input</code> contains the user's response to the previous prompt</li>
+                                            <li>For replies, <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">input</code> contains the user's response to the previous prompt</li>
                                         </ul>
                                     </div>
                                 </section>
@@ -117,7 +124,7 @@ const DocumentationPage = ({ navigateTo }) => {
 
                                 <section id="example-flow">
                                     <h2 className="text-xl font-semibold mb-3 border-b border-line pb-2">Flask example</h2>
-                                    <p className="mb-2">A minimal service. The first dial returns a menu. Choosing 1 ends the session.</p>
+                                    <p className="mb-2">A minimal service. The opening request returns a menu. Choosing 1 ends the session.</p>
                                     <div className="codeblock">
                                         {`from flask import Flask, request
 
@@ -137,13 +144,17 @@ def ussd():
 
     data = request.get_json(force=True)
     text = data.get("input", "")
+    phone = data.get("phone_number", "")
+    code = data.get("service_code", "")
 
     if text == "1":
         body = "END Your current balance is $100.00"
-    else:
+    elif phone and code:
         body = """CON Welcome
 1. Check Balance
 2. Exit"""
+    else:
+        body = "END Unknown request"
 
     return body, 200, {"Content-Type": "text/plain"}
 
@@ -157,12 +168,12 @@ if __name__ == "__main__":
                                     <h2 className="text-xl font-semibold mb-3 border-b border-line pb-2">A full turn</h2>
 
                                     <div className="border-l-4 border-zinc-300 pl-4 mb-4">
-                                        <p className="font-semibold">Initial Request (User dials *123#):</p>
+                                        <p className="font-semibold">Initial request:</p>
                                         <div className="codeblock mt-2">
                                             {`POST /your-api-endpoint
 {
-  "input": "*123#",
-  "sessionId": "fth-abc123"
+  "phone_number": "254712345678",
+  "service_code": "*123#"
 }`}
                                         </div>
                                     </div>
