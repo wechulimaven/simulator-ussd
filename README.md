@@ -62,7 +62,7 @@ The script writes an nginx site that proxies the domain to `127.0.0.1:3030` and 
 
 ## CORS
 
-The page calls your API from the browser, so the API has to allow this site's origin. Setup can send the call through a public CORS proxy. That proxy receives the endpoint and each request body, so leave it off for any API that should stay private.
+The page calls your API from the browser, so the API response has to include `Access-Control-Allow-Origin` for this site.
 
 A deployed copy asks crawlers not to index it. `public/robots.txt` disallows all paths, and `index.html` sends `noindex`.
 
