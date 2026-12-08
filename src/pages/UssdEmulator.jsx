@@ -41,7 +41,6 @@ const USSDEmulator = ({ navigateTo }) => {
   const [urlError, setUrlError] = useState('');
   const [phoneError, setPhoneError] = useState('');
   const [serviceError, setServiceError] = useState('');
-  const [useCorsProxy, setUseCorsProxy] = useState(false);
   const [pressedKey, setPressedKey] = useState(null);
 
   const newSessionId = () => `ATUid_${uuidv4().substring(0, 8)}`;
@@ -49,10 +48,6 @@ const USSDEmulator = ({ navigateTo }) => {
   useEffect(() => {
     setSessionId(newSessionId());
   }, []);
-
-  const endpointWithProxy = (url) => (
-    useCorsProxy && !url.includes('corsproxy.io') ? `https://corsproxy.io/?url=${url}` : url
-  );
 
   const validateUrl = (url) => {
     try {
@@ -99,7 +94,7 @@ const USSDEmulator = ({ navigateTo }) => {
     try {
       setSessionHistory([code]);
       setUssdText('');
-      const response = await sendUSSDRequest(endpointWithProxy(url), {
+      const response = await sendUSSDRequest(url, {
         sessionId: id,
         serviceCode: code,
         phoneNumber: phone,
@@ -154,7 +149,7 @@ const USSDEmulator = ({ navigateTo }) => {
       ));
       const nextText = ussdText ? `${ussdText}*${input}` : input;
       setUssdText(nextText);
-      const response = await sendUSSDRequest(endpointWithProxy(apiUrl), {
+      const response = await sendUSSDRequest(apiUrl, {
         sessionId,
         serviceCode,
         phoneNumber,
@@ -297,16 +292,6 @@ const USSDEmulator = ({ navigateTo }) => {
                 aria-describedby="service-error"
               />
               {serviceError && <p id="service-error" className="mt-1.5 text-sm text-red-600">{serviceError}</p>}
-
-              <label className="mt-4 flex items-start gap-2.5 text-sm text-zinc-600">
-                <input
-                  type="checkbox"
-                  checked={useCorsProxy}
-                  onChange={(event) => setUseCorsProxy(event.target.checked)}
-                  className="mt-0.5 h-4 w-4 accent-ink"
-                />
-                Use a CORS proxy if the API does not allow this site.
-              </label>
 
               <button type="submit" className="mt-5 w-full rounded-xl bg-ink py-2.5 text-sm font-semibold text-white hover:bg-black">
                 Open phone

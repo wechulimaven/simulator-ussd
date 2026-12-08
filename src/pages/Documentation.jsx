@@ -219,29 +219,15 @@ END Your current balance is $100.00`}
                                                 Access to fetch at 'https://api.example.com/session' from origin 'https://your-host' has been blocked by CORS policy
                                             </pre>
 
-                                            <h5 className="font-semibold mt-4 mb-2">Solutions:</h5>
-                                            <ol className="list-decimal list-inside space-y-2 text-gray-600">
-                                                <li>
-                                                    <span className="font-medium">Enable CORS on your server:</span> Configure your API to include these headers:
-                                                    <pre className="codeblock mt-1">
-                                                        Access-Control-Allow-Origin: *  // Or your specific domain
-                                                        Access-Control-Allow-Methods: POST, OPTIONS
-                                                        Access-Control-Allow-Headers: Content-Type
-                                                    </pre>
-                                                </li>
-                                                <li>
-                                                    <span className="font-medium">Use the built-in proxy:</span> On the setup screen, turn on the CORS proxy.
-                                                </li>
-                                                <li>
-                                                    <span className="font-medium">Manually use a CORS proxy in your API URL:</span>
-                                                    <pre className="codeblock mt-1">
-                                                        https://corsproxy.io/?url=https://your-api.com/ussd
-                                                    </pre>
-                                                </li>
-                                                <li>
-                                                    <span className="font-medium">Run Fathom on the same machine as the API:</span> A local origin is easier to allow.
-                                                </li>
-                                            </ol>
+                                            <h5 className="font-semibold mt-4 mb-2">Fix:</h5>
+                                            <p className="text-gray-600">
+                                                Allow this site on the API. The response needs these headers:
+                                            </p>
+                                            <pre className="codeblock mt-1">
+                                                Access-Control-Allow-Origin: *  // Or your specific domain
+                                                Access-Control-Allow-Methods: POST, OPTIONS
+                                                Access-Control-Allow-Headers: Content-Type
+                                            </pre>
                                         </div>
 
                                         <div className="p-4 bg-gray-50 rounded-lg border-l-4 border-yellow-500">
