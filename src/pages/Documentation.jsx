@@ -72,28 +72,21 @@ const DocumentationPage = ({ navigateTo }) => {
 
                                 <section id="request-format">
                                     <h2 className="text-xl font-semibold mb-3 border-b pb-2">Request Format</h2>
-                                    <p className="mb-2">The first POST, sent when the session starts, has this JSON body:</p>
+                                    <p className="mb-2">Every turn is a POST with <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">Content-Type: application/x-www-form-urlencoded</code>. The first request leaves <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">text</code> empty:</p>
                                     <div className="codeblock">
-                                        {`{
-  "phone_number": "254712345678",
-  "service_code": "*123#"
-}`}
-                                    </div>
-                                    <p className="mb-2 mt-4">Each later reply is a POST with this JSON body:</p>
-                                    <div className="codeblock">
-                                        {`{
-  "input": "1",
-  "sessionId": "fth-abc123"
-}`}
+                                        {`sessionId=ATUid_123456
+serviceCode=*384*123#
+phoneNumber=254712345678
+text=`}
                                     </div>
 
                                     <div className="mt-4">
                                         <h3 className="font-semibold">Notes:</h3>
                                         <ul className="list-disc pl-5 mt-2 space-y-1">
-                                            <li>The opening request sends only <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">phone_number</code> and <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">service_code</code></li>
-                                            <li>The <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">sessionId</code> remains consistent throughout the replies in a single USSD session</li>
-                                            <li>A new <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">sessionId</code> is generated when a session ends or is canceled</li>
-                                            <li>For replies, <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">input</code> contains the user's response to the previous prompt</li>
+                                            <li><code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">sessionId</code> stays the same until the session ends or is canceled</li>
+                                            <li><code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">serviceCode</code> is the code from setup, such as <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">*384*123#</code></li>
+                                            <li><code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">phoneNumber</code> is the number from setup</li>
+                                            <li><code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">text</code> is empty on the first request. A reply of 1, then 2, sends <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">1</code> and then <code className="rounded bg-zinc-100 px-1 py-0.5 text-[0.92em]">1*2</code></li>
                                         </ul>
                                     </div>
                                 </section>
@@ -142,17 +135,14 @@ def ussd():
     if request.method == "OPTIONS":
         return "", 204
 
-    data = request.get_json(force=True)
-    text = data.get("input", "")
-    phone = data.get("phone_number", "")
-    code = data.get("service_code", "")
+    text = request.form.get("text", "")
 
-    if text == "1":
-        body = "END Your current balance is $100.00"
-    elif phone and code:
+    if text == "":
         body = """CON Welcome
 1. Check Balance
 2. Exit"""
+    elif text == "1":
+        body = "END Your current balance is $100.00"
     else:
         body = "END Unknown request"
 
@@ -170,11 +160,10 @@ if __name__ == "__main__":
                                     <div className="border-l-4 border-zinc-300 pl-4 mb-4">
                                         <p className="font-semibold">Initial request:</p>
                                         <div className="codeblock mt-2">
-                                            {`POST /your-api-endpoint
-{
-  "phone_number": "254712345678",
-  "service_code": "*123#"
-}`}
+                                            {`POST /ussd
+Content-Type: application/x-www-form-urlencoded
+
+sessionId=ATUid_123456&serviceCode=*384*123#&phoneNumber=254712345678&text=`}
                                         </div>
                                     </div>
 
@@ -194,11 +183,10 @@ CON Welcome to USSD Service
                                     <div className="border-l-4 border-zinc-300 pl-4 mb-4">
                                         <p className="font-semibold">Next Request (User selects option 1):</p>
                                         <div className="codeblock mt-2">
-                                            {`POST /your-api-endpoint
-{
-  "input": "1",
-  "sessionId": "fth-abc123"
-}`}
+                                            {`POST /ussd
+Content-Type: application/x-www-form-urlencoded
+
+sessionId=ATUid_123456&serviceCode=*384*123#&phoneNumber=254712345678&text=1`}
                                         </div>
                                     </div>
 

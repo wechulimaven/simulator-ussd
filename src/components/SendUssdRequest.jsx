@@ -25,10 +25,15 @@ const sendUSSDRequest = async (apiUrl, payload) => {
             const response = await fetch(urlToUse, {
                 method: 'POST',
                 headers: {
-                    'Content-Type': 'application/json',
+                    'Content-Type': 'application/x-www-form-urlencoded',
                     'Accept': '*/*',
                 },
-                body: JSON.stringify(payload),
+                body: new URLSearchParams({
+                    sessionId: payload.sessionId,
+                    serviceCode: payload.serviceCode,
+                    phoneNumber: payload.phoneNumber,
+                    text: payload.text ?? '',
+                }).toString(),
                 signal: controller.signal,
                 credentials: 'same-origin',
             });
