@@ -33,6 +33,7 @@ const USSDEmulator = ({ navigateTo }) => {
   const [dialInput, setDialInput] = useState('');
   const [reply, setReply] = useState('');
   const [sessionId, setSessionId] = useState('');
+  const [ussdText, setUssdText] = useState('');
   const [notice, setNotice] = useState('');
   const [lineState, setLineState] = useState('idle');
   const [isLoading, setIsLoading] = useState(false);
@@ -43,7 +44,7 @@ const USSDEmulator = ({ navigateTo }) => {
   const [useCorsProxy, setUseCorsProxy] = useState(false);
   const [pressedKey, setPressedKey] = useState(null);
 
-  const newSessionId = () => `fth-${uuidv4().substring(0, 8)}`;
+  const newSessionId = () => `ATUid_${uuidv4().substring(0, 8)}`;
 
   useEffect(() => {
     setSessionId(newSessionId());
@@ -92,14 +93,17 @@ const USSDEmulator = ({ navigateTo }) => {
     return code;
   };
 
-  const sendInitial = async (url, phone, code) => {
+  const sendInitial = async (url, phone, code, id) => {
     setIsLoading(true);
     setIsInitial(false);
     try {
       setSessionHistory([code]);
+      setUssdText('');
       const response = await sendUSSDRequest(endpointWithProxy(url), {
-        phone_number: phone,
-        service_code: code,
+        sessionId: id,
+        serviceCode: code,
+        phoneNumber: phone,
+        text: '',
       });
       setNotice(response.message || 'The server returned an empty response.');
       setLineState(response.session === 'CON' ? 'open' : 'closed');
@@ -125,12 +129,14 @@ const USSDEmulator = ({ navigateTo }) => {
     const code = validateServiceCode(serviceCode);
     if (!phone || !code) return;
 
+    const id = newSessionId();
     setApiUrl(url);
     setPhoneNumber(phone);
     setServiceCode(code);
+    setSessionId(id);
     setDialInput(code);
     setIsConfigured(true);
-    sendInitial(url, phone, code);
+    sendInitial(url, phone, code, id);
   };
 
   const pressKey = (value) => {
@@ -146,9 +152,13 @@ const USSDEmulator = ({ navigateTo }) => {
       setSessionHistory((current) => (
         current.length === 0 || input.startsWith('*') ? [input] : [...current, input]
       ));
+      const nextText = ussdText ? `${ussdText}*${input}` : input;
+      setUssdText(nextText);
       const response = await sendUSSDRequest(endpointWithProxy(apiUrl), {
-        input,
         sessionId,
+        serviceCode,
+        phoneNumber,
+        text: nextText,
       });
       setNotice(response.message || 'The server returned an empty response.');
       setLineState(response.session === 'CON' ? 'open' : 'closed');
@@ -168,7 +178,7 @@ const USSDEmulator = ({ navigateTo }) => {
       const code = validateServiceCode(input);
       if (!code) return;
       setServiceCode(code);
-      sendInitial(apiUrl, phoneNumber, code);
+      sendInitial(apiUrl, phoneNumber, code, sessionId);
       return;
     }
     setDialInput('');
@@ -190,6 +200,7 @@ const USSDEmulator = ({ navigateTo }) => {
     setSessionHistory([]);
     setLineState('idle');
     setIsInitial(true);
+    setUssdText('');
     setSessionId(newSessionId());
   };
 
@@ -236,7 +247,7 @@ const USSDEmulator = ({ navigateTo }) => {
             >
               <h1 className="text-xl font-semibold tracking-tight">Start a session</h1>
               <p className="mt-1 text-sm leading-relaxed text-zinc-600">
-                The first request sends the phone number and service code. Later replies send the menu input.
+                The first request sends the phone number, service code, and an empty text field. Replies fill in text.
               </p>
 
               <label htmlFor="api-url" className="mt-5 block text-sm font-medium">API URL</label>

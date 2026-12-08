@@ -4,25 +4,20 @@ Test USSD menus in the browser. Set your API endpoint, a phone number, and a ser
 
 ## Request
 
-The first `POST` uses `Content-Type: application/json`:
+Every turn is a `POST` with `Content-Type: application/x-www-form-urlencoded`.
 
-```json
-{
-  "phone_number": "254712345678",
-  "service_code": "*123#"
-}
+The first request leaves `text` empty:
+
+```sh
+curl -X POST http://localhost:8088/ussd \
+  -H "Content-Type: application/x-www-form-urlencoded" \
+  -d "sessionId=ATUid_123456" \
+  -d "serviceCode=*384*123#" \
+  -d "phoneNumber=254712345678" \
+  -d "text="
 ```
 
-Each later reply is:
-
-```json
-{
-  "input": "1",
-  "sessionId": "fth-abc12345"
-}
-```
-
-`input` is only the latest entry. `sessionId` stays the same for the replies in one session and starts with `fth-`.
+A reply of `1`, then `2`, sends `text=1` and then `text=1*2`. `sessionId`, `serviceCode`, and `phoneNumber` stay the same for that session.
 
 ## Response
 
